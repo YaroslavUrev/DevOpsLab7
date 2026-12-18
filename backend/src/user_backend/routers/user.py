@@ -2,9 +2,11 @@ from typing import List
 
 from fastapi import APIRouter, HTTPException, status
 from sqlalchemy import select
+
 from ..schemas.user import UserInfo, CreateUser, UpdateUser
 from ..db import Database
 from ..models.user import User
+
 
 router = APIRouter()
 
@@ -14,36 +16,26 @@ async def get_users():
     q = select(User)
 
     users = []
+
     with Database() as db:
         for user in db.scalars(q).all():
-            users.append(UserInfo(
-                id=user.id,
-                name=user.name,
-                age=user.age,
-                male=user.male
-            ))
+            users.append(
+                UserInfo(
+                    id=user.id,
+                    name=user.name,
+                    age=user.age,
+                    male=user.male
+                )
+            )
 
     return users
 
 
-@router.get("/", response_model=List[UserInfo])
-async def get_users():
-    q = select(User)
-
-    users = []
-    with Database() as db:
-        for user in db.scalars(q).first():
-            users.append(UserInfo(
-                id=user.id,
-                name=user.name,
-                age=user.age,
-                male=user.male
-            ))
-
-    return users
-
-
-@router.post("/", status_code=status.HTTP_201_CREATED, response_model=int)
+@router.post(
+    "/",
+    status_code=status.HTTP_201_CREATED,
+    response_model=int
+)
 async def create_user(data: CreateUser):
     user = User()
     user.name = data.name
@@ -69,13 +61,19 @@ async def update_user(user_id: int, data: UpdateUser):
 
     with Database() as db:
         user = db.scalars(q).first()
+
         if user is None:
-            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="User not found"
+            )
 
         if data.name is not None:
             user.name = data.name
+
         if data.age is not None:
             user.age = data.age
+
         if data.male is not None:
             user.male = data.male
 
@@ -92,8 +90,12 @@ async def delete_user(user_id: int):
 
     with Database() as db:
         user = db.scalars(q).first()
+
         if user is None:
-            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="User not found"
+            )
 
         db.delete(user)
         db.commit()

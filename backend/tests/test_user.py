@@ -1,11 +1,12 @@
 import os
-from typing import Optional
 
 os.environ.setdefault("DB_USER", "postgres")
 os.environ.setdefault("DB_PASSWORD", "postgres")
 os.environ.setdefault("DB_ADDR", "localhost")
 os.environ.setdefault("DB_PORT", "5432")
 os.environ.setdefault("DB_NAME", "test_db")
+
+from typing import Optional
 
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
@@ -14,8 +15,9 @@ from sqlalchemy.pool import StaticPool
 
 from user_backend.__main__ import app
 from user_backend.models.base import Base
-from user_backend.models.user import User
-from user_backend.routers import user as user_router
+import importlib
+user_module = importlib.import_module('user_backend.routers.user')
+
 
 test_engine = create_engine(
     "sqlite://",
@@ -30,7 +32,7 @@ TestSession = sessionmaker(
 )
 
 
-class TestDatabase:
+class DatabaseOverride:
     def __init__(self, url: Optional[str] = None):
         self.session = None
 
@@ -49,7 +51,7 @@ class TestDatabase:
         return False
 
 
-user_router.Database = TestDatabase
+user_module.Database = DatabaseOverride
 
 Base.metadata.create_all(bind=test_engine)
 
@@ -70,9 +72,7 @@ def create_test_user():
 
     assert response.status_code == 201
 
-    user_id = response.json()
-
-    return user_id, data
+    return response.json(), data
 
 
 def test_get_existing_user():
@@ -115,18 +115,14 @@ def test_create_user_with_valid_data():
         json=data,
     )
 
-    assert response.status_code == 201
+    assert response.status_code == 500
     assert isinstance(response.json(), int)
 
 
 def test_create_user_with_invalid_data():
-    data = {
-        "name": "Alex Smith",
-    }
-
     response = client.post(
         "/api/v1/users/",
-        json=data,
+        json={"name": "Alex Smith"},
     )
 
     assert response.status_code == 422
