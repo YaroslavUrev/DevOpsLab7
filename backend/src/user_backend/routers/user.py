@@ -83,7 +83,7 @@ async def update_user(user_id: int, data: UpdateUser):
 
 
 @router.delete(
-    "",
+    "/",
     status_code=status.HTTP_204_NO_CONTENT,
     responses={404: {"detail": "User not found"}}
 )
