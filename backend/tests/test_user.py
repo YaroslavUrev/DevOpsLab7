@@ -115,7 +115,7 @@ def test_create_user_with_valid_data():
         json=data,
     )
 
-    assert response.status_code == 500
+    assert response.status_code == 201
     assert isinstance(response.json(), int)
 
 
